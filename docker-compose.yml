@@ -1,0 +1,51 @@
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    
+    depends_on:
+      db:
+        condition: service_healthy
+
+    ports:
+      - "3000:3000"
+
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+
+    command: npm run dev -- --hostname 0.0.0.0
+
+    networks:
+      - cogon-network
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: cogon_db
+      POSTGRES_USER: cogon_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    networks:
+      - cogon-network
+    
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cogon_admin -d cogon_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  cogon-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
